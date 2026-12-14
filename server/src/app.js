@@ -6,6 +6,8 @@ import { env } from './config/env.js';
 import { pingDb } from './config/db.js';
 import { notFound } from './middlewares/notFound.js';
 import { errorHandler } from './middlewares/errorHandler.js';
+import authRoutes from './modules/auth/auth.routes.js';
+import itemsRoutes from './modules/items/items.routes.js';
 
 export function createApp() {
   const app = express();
@@ -20,7 +22,8 @@ export function createApp() {
     res.status(503).json({ error: { code: 'DB_UNAVAILABLE', message: 'Không kết nối được database' } });
   });
 
-  // routes module được mount ở đây
+  app.use('/api/auth', authRoutes);
+  app.use('/api/items', itemsRoutes);
 
   app.use(notFound);
   app.use(errorHandler);
