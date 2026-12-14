@@ -20,7 +20,7 @@ try {
     console.log(`seed: đã tạo ${DEMO.email} / ${DEMO.password} cùng ${rows.length} item`);
   }
 } catch (err) {
-  console.error(`[seed] thất bại: ${err.message}`);
+  console.error(`[seed] thất bại: ${err.message || err.code || String(err)}`);
   process.exitCode = 1;
 } finally {
   await pool?.end();

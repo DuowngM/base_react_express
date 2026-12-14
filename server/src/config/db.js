@@ -9,6 +9,9 @@ export const pool = mysql.createPool({
   timezone: 'Z',
 });
 
+// Ép session MySQL về UTC để created_at/updated_at không lệch theo múi giờ máy chủ DB.
+pool.on('connection', (conn) => conn.query("SET time_zone = '+00:00'"));
+
 /** Chạy SELECT, trả về mảng rows. */
 export async function query(sql, params = []) {
   const [rows] = await pool.query(sql, params);

@@ -31,7 +31,7 @@ try {
   }
   if (count === 0) console.log('nothing to apply');
 } catch (err) {
-  console.error(`[migrate] thất bại: ${err.message}`);
+  console.error(`[migrate] thất bại: ${err.message || err.code || String(err)}`);
   process.exitCode = 1;
 } finally {
   await conn?.end();

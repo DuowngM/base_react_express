@@ -13,7 +13,10 @@ export function AuthProvider({ children }) {
     authApi
       .me()
       .then(setUser)
-      .catch(() => localStorage.removeItem(TOKEN_KEY))
+      .catch((err) => {
+        // chỉ xoá token khi server nói rõ token không hợp lệ; lỗi mạng/503 giữ nguyên để thử lại
+        if (err.response?.status === 401) localStorage.removeItem(TOKEN_KEY);
+      })
       .finally(() => setLoading(false));
   }, []);
 
