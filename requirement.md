@@ -40,11 +40,28 @@ Sau dự án, sinh viên làm được một **ứng dụng web full-stack hoàn
 
 ## 5. Yêu cầu chức năng tối thiểu
 
-### 5.1 Tài khoản và phân quyền
+### 5.1 Xác thực, phân quyền và middleware (BẮT BUỘC)
+
+Ba phần này là **điều kiện bắt buộc** của mọi dự án, thiếu một trong ba thì dự án không đạt (xem mục 9).
+
+**Xác thực (authentication)**
 - Đăng ký, đăng nhập, đăng xuất, xem thông tin cá nhân (base đã có, cần dùng lại).
-- Thêm cột/vai trò (`role`) bằng **migration mới**; có ít nhất 2 vai trò.
-- Phân quyền **kiểm tra ở backend** (middleware theo vai trò), không chỉ ẩn nút ở giao diện.
-- Người dùng chỉ thao tác trên dữ liệu của mình, trừ vai trò quản trị.
+- Dùng JWT có thời hạn; token thiếu, sai, hết hạn đều trả `401`. Giao diện tự về trang đăng nhập khi phiên hết hạn.
+- Mọi API nghiệp vụ (trừ đăng ký, đăng nhập, và các API công khai do đề tài quy định) **phải yêu cầu đăng nhập**.
+
+**Phân quyền (authorization)**
+- Thêm cột/vai trò (`role`) bằng **migration mới**; có ít nhất 2 vai trò (ví dụ `user`, `admin`).
+- Phân quyền theo vai trò **kiểm tra ở backend**, không chỉ ẩn nút ở giao diện. Sai quyền trả `403`.
+- Phân quyền theo quyền sở hữu: người dùng chỉ đọc/sửa/xoá dữ liệu của mình, trừ vai trò được phép (ví dụ quản trị).
+- Giao diện hiển thị menu/nút theo vai trò, nhưng đó chỉ là phần trình bày, không thay cho kiểm tra ở backend.
+
+**Middleware**
+- Xác thực và phân quyền phải làm bằng **middleware**, gắn vào route, không viết lặp lại bên trong từng controller. Tối thiểu có:
+  - `requireAuth` (đã có trong base);
+  - `requireRole(...roles)` do sinh viên tự viết, dùng cho các route của vai trò đặc biệt;
+  - `validate` (zod) cho dữ liệu vào, `errorHandler` và `notFound` tập trung (đã có trong base).
+- Ít nhất **1 middleware tự viết thêm** phục vụ đề tài, ví dụ: kiểm tra quyền sở hữu tài nguyên, giới hạn số lần gọi (rate limit), ghi log hành động quan trọng, kiểm tra trạng thái tài khoản (bị khoá).
+- Thứ tự middleware trên route phải hợp lý (xác thực → phân quyền → kiểm tra dữ liệu → xử lý) và được mô tả trong `docs/api.md`.
 
 ### 5.2 Dữ liệu và nghiệp vụ
 - Ít nhất **4 bảng nghiệp vụ** (không tính `users`, `schema_migrations`), có khoá ngoại.
@@ -61,6 +78,20 @@ Sau dự án, sinh viên làm được một **ứng dụng web full-stack hoàn
 - Route cần đăng nhập được bảo vệ; hết phiên thì về trang đăng nhập (base đã xử lý 401).
 - Dùng được trên màn hình máy tính và điện thoại ở mức cơ bản (không vỡ bố cục).
 - Thao tác nguy hiểm (xoá) có xác nhận.
+
+### 5.4 Tính năng chính phải chạy mượt (BẮT BUỘC)
+
+Mỗi sinh viên xác định trong `README.md` **1 tính năng chính** của đề tài: luồng nghiệp vụ trung tâm mà người dùng làm nhiều nhất (ví dụ: đặt phòng, mượn sách, nộp và chấm bài, đặt hàng). Tính năng này phải chạy **trọn vẹn từ đầu đến cuối** và **mượt mà**, nghĩa là:
+
+- **Chạy được hết luồng**: từ đăng nhập đến khi hoàn tất nghiệp vụ, trên dữ liệu seed, không phải chỉnh tay CSDL hay sửa code giữa chừng.
+- **Không lỗi**: không lỗi `500`, không lỗi đỏ trong console trình duyệt hay log server khi dùng đúng luồng.
+- **Phản hồi nhanh**: thao tác chính phản hồi dưới khoảng 1 giây trên dữ liệu seed; danh sách dùng phân trang ở phía server, không tải toàn bộ bảng.
+- **Phản hồi rõ ràng**: có trạng thái đang xử lý; nút gửi bị khoá khi đang gửi (không tạo bản ghi trùng khi bấm hai lần); có thông báo thành công và thông báo lỗi dễ hiểu.
+- **Dữ liệu nhất quán**: sau thao tác, dữ liệu trên màn hình và trong CSDL khớp nhau; nghiệp vụ nhiều bước dùng transaction nên lỗi giữa chừng không để lại dữ liệu dở dang.
+- **Xử lý được tình huống sai**: dữ liệu không hợp lệ, thao tác trùng, hết quyền, bản ghi không tồn tại, mất kết nối đều cho kết quả có kiểm soát (không trắng trang, không treo).
+- **Chạy lặp lại được**: demo nhiều lần liên tiếp không cần khởi tạo lại CSDL.
+
+Khi demo, sinh viên chạy **kịch bản chính (không lỗi)** và **ít nhất 3 tình huống lỗi** ở trên cho tính năng này, theo từng vai trò có liên quan.
 
 ## 6. Yêu cầu kỹ thuật
 
@@ -92,7 +123,7 @@ Sau dự án, sinh viên làm được một **ứng dụng web full-stack hoàn
 
 - Dùng Git, commit thường xuyên, thông điệp commit rõ ràng, ví dụ `feat(orders): thêm API tạo đơn hàng`.
 - Làm theo nhánh (`feat/...`, `fix/...`), gộp vào `main` bằng Pull Request.
-- Làm nhóm: mỗi thành viên có commit của chính mình, phân công ghi trong README.
+- Mỗi sinh viên làm **một dự án riêng** và có lịch sử commit của chính mình. Được trao đổi ý tưởng, nhưng không dùng chung mã nguồn.
 - Không nộp mã chép từ bài khác. Mã tham khảo bên ngoài phải ghi nguồn.
 
 ## 8. Tài liệu và sản phẩm nộp
@@ -100,7 +131,7 @@ Sau dự án, sinh viên làm được một **ứng dụng web full-stack hoàn
 | Sản phẩm | Nội dung |
 |---|---|
 | Mã nguồn | Repo Git, chạy được theo README trên máy sạch |
-| `README.md` | Giới thiệu đề tài, công nghệ thêm, cách cài/chạy, tài khoản demo, phân công nhóm |
+| `README.md` | Giới thiệu đề tài, **tính năng chính** và kịch bản demo, công nghệ thêm, cách cài/chạy, tài khoản demo cho từng vai trò |
 | `docs/erd.png` | Sơ đồ ERD |
 | `docs/api.md` | Danh sách API: method, đường dẫn, quyền, body mẫu, response mẫu |
 | `.env.example` | Đủ biến cần thiết, không chứa giá trị thật |
@@ -110,22 +141,31 @@ Sau dự án, sinh viên làm được một **ứng dụng web full-stack hoàn
 
 | Hạng mục | Điểm |
 |---|---|
-| Thiết kế CSDL, ERD, migration, seed | 15 |
-| Backend: API đúng chuẩn, validate, xử lý lỗi, transaction | 25 |
-| Phân quyền và bảo mật | 10 |
-| Frontend: chức năng, trạng thái tải/rỗng/lỗi, trải nghiệm | 20 |
+| Thiết kế CSDL, ERD, migration, seed | 10 |
+| Backend: API đúng chuẩn, validate, xử lý lỗi, transaction | 20 |
+| Xác thực, phân quyền và middleware (mục 5.1) | 15 |
+| Tính năng chính chạy mượt (mục 5.4) | 15 |
+| Frontend: chức năng, trạng thái tải/rỗng/lỗi, trải nghiệm | 15 |
 | Đáp ứng chức năng tối thiểu (mục 5) và độ phức tạp đề tài | 10 |
 | Chất lượng mã nguồn: cấu trúc theo base, dễ đọc, tách lớp | 5 |
 | Git và tài liệu (README, ERD, API) | 5 |
-| Demo và trả lời vấn đáp | 10 |
+| Demo và trả lời vấn đáp | 5 |
 
-**Trừ điểm / không đạt:** không chạy được theo README; commit `.env` hoặc khoá bí mật; ghép chuỗi vào SQL; mật khẩu lưu dạng thô; phân quyền chỉ ở giao diện; sao chép bài khác.
+**Điều kiện đạt (thiếu một mục là không đạt, bất kể điểm các hạng mục khác):**
+- Có xác thực, phân quyền ở backend và middleware đúng mục 5.1.
+- Tính năng chính chạy được trọn vẹn khi demo (mục 5.4).
+- Chạy được theo README trên máy sạch.
+
+**Trừ điểm nặng:** commit `.env` hoặc khoá bí mật; ghép chuỗi vào SQL; mật khẩu lưu dạng thô; phân quyền chỉ ở giao diện; kiểm quyền lặp lại trong controller thay vì dùng middleware; sao chép bài khác.
 
 ## 10. Danh sách kiểm tra trước khi nộp
 
 - [ ] Clone mới, làm đúng README là chạy được (`npm install` → `npm run migrate` → `npm run seed` → `npm run dev`)
 - [ ] ERD và `docs/api.md` khớp với code hiện tại
 - [ ] Có ít nhất 2 vai trò và đã thử đăng nhập từng vai trò
+- [ ] Gọi API không có token → 401; có token nhưng sai vai trò → 403 (thử trực tiếp bằng Postman/curl, không chỉ qua giao diện)
+- [ ] Có `requireRole` và ít nhất 1 middleware tự viết, được gắn vào route (không kiểm quyền lặp trong controller)
+- [ ] Tính năng chính đã chạy thử liên tiếp nhiều lần: không lỗi 500, không lỗi console, bấm đúp không tạo bản ghi trùng
 - [ ] Mỗi danh sách chính có phân trang, tìm kiếm/lọc, sắp xếp
 - [ ] Nghiệp vụ nhiều bước dùng transaction, thử gây lỗi giữa chừng thì dữ liệu không bị lệch
 - [ ] Người dùng A không truy cập được dữ liệu của B (thử trực tiếp bằng API)
